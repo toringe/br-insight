@@ -32,6 +32,16 @@ const DPR_CAP = 2;
 const WIND_ANGLE = -0.06; // radians (~-3.4°): slight diagonal lean
 const RESIZE_DEBOUNCE_MS = 150;
 
+/* Cadence constants shared with snow.js (the Christmas precipitation) so
+   both effects keep the same runtime discipline. */
+export {
+  TARGET_INTERVAL_MS,
+  WATCHDOG_WINDOW_MS,
+  WATCHDOG_MIN_SAMPLES,
+  DPR_CAP,
+  RESIZE_DEBOUNCE_MS,
+};
+
 /** Drop count for a viewport width: linear scale below REFERENCE_WIDTH,
  * clamped so thin viewports never fall under an atmospheric minimum. */
 export function dropsForWidth(density, width) {

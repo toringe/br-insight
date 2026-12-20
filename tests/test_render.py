@@ -176,8 +176,12 @@ class TestDesignDirectionRetrofit:
 
     def test_welcome_flicker_attr_present_by_default(self, site):
         html = render_template("base.html", site=site)
-        assert '<html lang="en" data-fx-rain data-fx-scanlines data-fx-grain' \
-            ' data-fx-flicker data-fx-welcome>' in html
+        opening = re.search(r"<html[^>]*>", html).group(0)
+        for attr in ("data-fx-scanlines", "data-fx-grain", "data-fx-flicker",
+                     "data-fx-welcome"):
+            assert re.search(rf"{attr}(?![-\w])", opening), attr
+        # Exactly one precipitation, whichever season site.yaml is in.
+        assert ("data-fx-rain" in opening) != ("data-fx-snow" in opening)
 
     @pytest.mark.parametrize(
         "fx",
@@ -209,6 +213,47 @@ class TestDesignDirectionRetrofit:
         assert "html[data-fx-welcome] .hero__title" in css
         rule_at = css.index("html[data-fx-welcome] .hero__title")
         # gated rule sits below the reduced-motion blanket in the cascade file
+        blanket_at = css.index("@media (prefers-reduced-motion: reduce)")
+        assert blanket_at > rule_at
+
+    @pytest.mark.parametrize(
+        "pattern",
+        [
+            # Snow layer: opacity rides its token so tuning stays in :root.
+            r"\.fx-layer--snow\s*\{[^}]*opacity:\s*var\(--fx-snow-opacity\)",
+            # Each holiday detail paints only behind its own html flag.
+            r"html\[data-fx-santa\] \.hero__figure::before\s*\{",
+            r"html\[data-fx-snowcap\] \.site-header::before\s*\{",
+            r"html\[data-fx-lights\] \.hero::before",
+        ],
+    )
+    def test_christmas_flags_have_gated_css(self, css, pattern):
+        assert re.search(pattern, css), pattern
+
+    def test_lights_twinkle_only_runs_behind_its_flag(self, css):
+        """Every rule that plays the twinkle must be wholly gated by
+        html[data-fx-lights] — an ungated strand would keep twinkling for
+        visitors who switched the atmosphere off, and after the season."""
+        players = [
+            (selector, body)
+            for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+            if "lights-twinkle" in body and "@keyframes" not in selector
+        ]
+        assert players, "no rule plays lights-twinkle"
+        for selector, _body in players:
+            for part in selector.split(","):
+                assert part.strip().startswith("html[data-fx-lights]"), part
+
+    def test_santa_hat_rule_points_at_a_shipped_asset(self, css):
+        match = re.search(
+            r'html\[data-fx-santa\] \.hero__figure::before\s*\{[^}]*url\("([^"]+)"\)',
+            css,
+        )
+        assert match, "santa hat rule is missing its artwork"
+        assert (REPO_ROOT / "assets/css" / match.group(1)).resolve().is_file()
+
+    def test_lights_twinkle_sits_above_reduced_motion_blanket(self, css):
+        rule_at = css.index("html[data-fx-lights] .hero::before")
         blanket_at = css.index("@media (prefers-reduced-motion: reduce)")
         assert blanket_at > rule_at
 

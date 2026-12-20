@@ -2,6 +2,13 @@
   {%- if dev_banner %}
   <p class="dev-banner" role="status">Development version</p>
   {%- endif %}
+  {#- The atmosphere button's icon names the precipitation actually running:
+      snow while christmas is on, rain otherwise (neither if the owner
+      switched the snow off on its own). -#}
+  {%- set _xmas = site.fx.christmas.enabled -%}
+  {%- set fx_precip = 'snow' if (_xmas and site.fx.christmas.snow.enabled) else ('' if _xmas else 'rain') -%}
+  {%- set fx_icon = '❄' if fx_precip == 'snow' else '💧' -%}
+  {%- set fx_title = 'Atmosphere — toggle ' ~ (fx_precip ~ ' & ' if fx_precip else '') ~ 'film effects' -%}
   <div class="container site-header__inner">
     {#- Wordmark rides the Rajdhani chrome face like the rest of the header;
         'Insight' wears the eyebrow red via .site-header__brand-accent. -#}
@@ -28,7 +35,7 @@
         </button>
         {%- if site.fx.enabled and site.fx.atmosphere_toggle %}
         <button type="button" class="btn btn--ghost site-nav__action" data-fx-toggle aria-pressed="true" aria-label="Atmosphere">
-          <span aria-hidden="true">💧</span> Atmosphere
+          <span aria-hidden="true">{{ fx_icon }}</span> Atmosphere
         </button>
         {%- endif %}
       </div>
@@ -41,8 +48,8 @@
       </button>
       {%- if site.fx.enabled and site.fx.atmosphere_toggle %}
       <button type="button" class="btn btn--ghost fx-btn" data-fx-toggle aria-pressed="true"
-              aria-label="Atmosphere" title="Atmosphere — toggle rain & film effects">
-        <span aria-hidden="true">💧</span>
+              aria-label="Atmosphere" title="{{ fx_title }}">
+        <span aria-hidden="true">{{ fx_icon }}</span>
       </button>
       {%- endif %}
       <button type="button" class="btn btn--ghost menu-btn" data-menu-toggle aria-expanded="false" aria-controls="primary-nav">

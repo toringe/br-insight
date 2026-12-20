@@ -38,6 +38,8 @@
   /* FX knobs — all cinematic values live here (Task 13 reads/toggles these).
      Defaults are the tuned baseline; JS may override at runtime. */
   --fx-rain-opacity: .5;
+  --fx-snow-opacity: .7;
+  --fx-lights-opacity: .8;
   --fx-flicker-strength: .06;
   --fx-scanline-opacity: .04;
   --fx-grain-opacity: .05;
@@ -2507,6 +2509,26 @@ main {
   filter: blur(.6px);
 }
 
+/* Snow (seasonal): snow.js renders into this shell with the same two-plane
+   depth split as the rain. Far flakes are small and sit behind a heavier
+   blur so they read as the soft, out-of-focus background. */
+.fx-layer--snow {
+  opacity: var(--fx-snow-opacity);
+}
+
+.fx-layer--snow .fx-snow {
+  position: absolute;
+  inset: 0;
+}
+
+.fx-layer--snow .fx-snow--far {
+  filter: blur(1.6px);
+}
+
+.fx-layer--snow .fx-snow--near {
+  filter: blur(.4px);
+}
+
 /* Glass plane: droplets sit ON the window — sharpest layer, slight blur
    takes the vector edge off the sprite without losing the highlight. */
 
@@ -2585,6 +2607,87 @@ html[data-fx-flicker] .site-header__brand-accent {
 
 html[data-fx-welcome] .hero__title {
   animation: welcome-flicker 950ms linear 1;
+}
+
+/* --------------------------------------------------------------------------
+   Seasonal dressing (fx.christmas in _data/site.yaml). Each detail paints
+   only behind its own html flag, which the build bakes and fx.js keeps in
+   step with the visitor's atmosphere toggle; nothing here runs when the
+   flag is absent.
+   -------------------------------------------------------------------------- */
+
+/* Santa hat: perched on the running figure of the home wordmark. The
+   figure glyph (uppercase B in the movie face) rides in .hero__figure so the
+   hat can be placed against it in em units and stays on the head at every
+   viewport width. Classic red and white, tilted a touch forward to follow
+   the runner's lean. */
+html[data-fx-santa] .hero__figure {
+  position: relative;
+}
+
+html[data-fx-santa] .hero__figure::before {
+  content: "";
+  position: absolute;
+  left: .6em;
+  top: -.46em;
+  width: .56em;
+  height: .5em;
+  background: url("../img/santa-hat.svg") no-repeat center / contain;
+  transform: rotate(8deg);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+/* Header snow cap: a thin, uneven ridge of settled snow along the top edge
+   of the sticky header. Static, so reduced motion needs no exception. */
+html[data-fx-snowcap] .site-header::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='9'%3E%3Cpath d='M0 9V4Q10 0 20 3Q30 6 40 2Q50 -1 60 3Q70 7 80 4Q90 1 100 3Q110 5 120 2Q130 0 140 4Q150 7 160 4V9Z' fill='%23eef3f8' fill-opacity='.92'/%3E%3C/svg%3E") repeat-x left top / 160px 9px;
+  pointer-events: none;
+}
+
+/* Hero lights: a string of dim bulbs strung along the hero's bottom border
+   (the border is the wire). Two interleaved strands twinkle on different
+   periods so they never pulse in unison; brightness scales with
+   --fx-lights-opacity so tuning stays in tokens. */
+@keyframes lights-twinkle {
+  0%, 100% { opacity: calc(var(--fx-lights-opacity) * .3); }
+  50%      { opacity: var(--fx-lights-opacity); }
+}
+
+html[data-fx-lights] .hero {
+  position: relative;
+}
+
+html[data-fx-lights] .hero::before,
+html[data-fx-lights] .hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 8px;
+  opacity: var(--fx-lights-opacity);
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 96px 8px;
+  background-image:
+    radial-gradient(circle, rgba(252, 102, 96, .95) 0 1.4px, rgba(252, 102, 96, .35) 2.8px, transparent 3.6px),
+    radial-gradient(circle, rgba(120, 220, 160, .95) 0 1.4px, rgba(120, 220, 160, .35) 2.8px, transparent 3.6px),
+    radial-gradient(circle, rgba(255, 179, 71, .95) 0 1.4px, rgba(255, 179, 71, .35) 2.8px, transparent 3.6px);
+  background-position: 0 50%, 32px 50%, 64px 50%;
+  animation: lights-twinkle 3.4s ease-in-out infinite;
+}
+
+html[data-fx-lights] .hero::after {
+  background-position: 16px 50%, 48px 50%, 80px 50%;
+  animation-duration: 5.1s;
+  animation-delay: -2.2s;
 }
 
 /* Runtime blanket (fx.js): atmosphere toggle off or reduced

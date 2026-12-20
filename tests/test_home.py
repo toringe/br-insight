@@ -298,7 +298,8 @@ class TestHomeAnatomy:
         assert (
             '<h1 class="hero__title">'
             '<span class="visually-hidden">Blade Runner Insight</span>'
-            '<span class="hero__title-brand" aria-hidden="true">blAdeBrunner</span>'
+            '<span class="hero__title-brand" aria-hidden="true">blAde'
+            '<span class="hero__figure">B</span>runner</span>'
             '<span class="hero__title-logo" aria-hidden="true">Insight</span>'
             '</h1>'
         ) in plain
@@ -523,6 +524,10 @@ class TestBuildHomePage:
     def test_built_home_carries_four_eyebrows_and_welcome_attr(self, built_home):
         text = (built_home / "index.html").read_text(encoding="utf-8")
         assert text.count('class="eyebrow') == 4
-        # real site config has the full fx chain on: root attrs emitted
-        assert ('<html lang="en" data-fx-rain data-fx-scanlines data-fx-grain'
-                ' data-fx-flicker data-fx-welcome>') in text
+        # Real site config has the full film fx chain on (root attrs emitted)
+        # and exactly one precipitation: rain, or snow while christmas is on.
+        opening = re.search(r"<html[^>]*>", text).group(0)
+        for attr in ("data-fx-scanlines", "data-fx-grain", "data-fx-flicker",
+                     "data-fx-welcome"):
+            assert re.search(rf"{attr}(?![-\w])", opening), attr
+        assert ("data-fx-rain" in opening) != ("data-fx-snow" in opening)
