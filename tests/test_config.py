@@ -279,6 +279,34 @@ class TestSiteConfigDefaults:
         fx = config.SiteConfig.load(tmp_path).fx
         assert fx.flicker == config.FlickerFx(enabled=True, welcome=False)
 
+    def test_christmas_is_off_unless_the_owner_opts_in(self, tmp_path):
+        # Revert contract: dropping the christmas block from site.yaml must
+        # yield the plain (rain) site again.
+        _write_site(tmp_path, "")
+        fx = config.SiteConfig.load(tmp_path).fx
+        assert fx.christmas.enabled is False
+
+    def test_christmas_switch_alone_turns_on_every_effect(self, tmp_path):
+        _write_site(tmp_path, "fx:\n  christmas:\n    enabled: true\n")
+        christmas = config.SiteConfig.load(tmp_path).fx.christmas
+        assert christmas.enabled is True
+        assert christmas.snow.enabled is True
+        assert christmas.santa_hat.enabled is True
+        assert christmas.snow_cap.enabled is True
+        assert christmas.lights.enabled is True
+
+    def test_christmas_knobs_merge_over_defaults(self, tmp_path):
+        _write_site(
+            tmp_path,
+            "fx:\n  christmas:\n    snow:\n      density: 42\n"
+            "    lights:\n      enabled: false\n",
+        )
+        christmas = config.SiteConfig.load(tmp_path).fx.christmas
+        assert christmas.snow.density == 42
+        assert christmas.snow.speed == 1.0
+        assert christmas.lights.enabled is False
+        assert christmas.snow_cap.enabled is True
+
     def test_unknown_top_level_key_warns_loudly(self, tmp_path):
         _write_site(tmp_path, "bogus_key: 1\n")
         with pytest.warns(UserWarning, match="bogus_key"):

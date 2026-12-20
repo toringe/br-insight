@@ -5,7 +5,8 @@
  * what actually runs: the persisted atmosphere toggle and
  * prefers-reduced-motion both blanket-disable every effect. Effect visuals
  * themselves live in CSS behind data-fx-* presence flags on <html>; this
- * module only syncs those flags and manages the rain canvas lifecycle.
+ * module only syncs those flags and manages the precipitation canvas
+ * lifecycle — rain, or snow while fx.christmas is enabled.
  *
  * Gating precedence (any one kill = everything off):
  *   1. no window.__FX__              -> nothing configured
@@ -16,7 +17,9 @@
  */
 
 const STORAGE_KEY = "bri:atmosphere";
-const EFFECTS = ["rain", "scanlines", "grain", "flicker"];
+// Each name maps to its html flag as data-fx-<name>.
+const EFFECTS = ["rain", "snow", "scanlines", "grain", "flicker",
+                 "santa", "snowcap", "lights"];
 
 export function loadPref(store) {
   if (!store) return true;
@@ -35,14 +38,22 @@ export function savePref(store, on) {
   } catch {}
 }
 
-/** Pure gating matrix: config (null/full/partial) x user environment. */
+/** Pure gating matrix: config (null/full/partial) x user environment.
+ *
+ * fx.christmas.enabled is the seasonal switch: it takes over the
+ * precipitation (snow instead of rain — the two never run together) and
+ * brings the holiday details (santa hat, header snow cap, hero lights). */
 export function resolve(config, env = {}) {
   const active = {
     rain: false,
+    snow: false,
     scanlines: false,
     grain: false,
     flicker: false,
     welcome: false,
+    santa: false,
+    snowcap: false,
+    lights: false,
   };
   if (!config || config.enabled !== true) {
     return { configured: false, blanketOff: true, active };
@@ -50,11 +61,16 @@ export function resolve(config, env = {}) {
   const blanketOff =
     env.reduced === true || env.atmosphere === false;
   if (blanketOff) return { configured: true, blanketOff: true, active };
-  active.rain = config.rain?.enabled === true;
+  const xmas = config.christmas?.enabled === true ? config.christmas : null;
+  active.rain = !xmas && config.rain?.enabled === true;
+  active.snow = xmas?.snow?.enabled === true;
   active.scanlines = config.scanlines?.enabled === true;
   active.grain = config.grain?.enabled === true;
   active.flicker = config.flicker?.enabled === true;
   active.welcome = active.flicker && config.flicker.welcome === true;
+  active.santa = xmas?.santa_hat?.enabled === true;
+  active.snowcap = xmas?.snow_cap?.enabled === true;
+  active.lights = xmas?.lights?.enabled === true;
   return { configured: true, blanketOff: false, active };
 }
 
@@ -109,32 +125,67 @@ export function init(doc = document) {
       ? win.matchMedia("(prefers-reduced-motion: reduce)")
       : null;
 
-  let rainHandle = null;
-  let rainGeneration = 0;
+  let precipHandle = null;
+  let precipKind = ""; // "" | "rain" | "snow"
+  let precipGeneration = 0;
 
-  const startRain = () => {
-    const gen = ++rainGeneration;
-    import("./rain.js")
-      .then(({ createRain }) => {
-        if (gen !== rainGeneration || rainHandle) return; // superseded
-        rainHandle = createRain(doc, {
-          density: config.rain.density,
-          speed: config.rain.speed,
-          tierAuto: config.rain.tier_auto,
-        });
+  // Exactly one canvas engine runs: snow while christmas is on, rain
+  // otherwise. Each loads lazily; the generation counter discards an import
+  // that resolves after the state has moved on.
+  const PRECIPITATION = {
+    rain: {
+      module: "./rain.js",
+      create: "createRain",
+      opts: (cfg) => ({
+        density: cfg.rain.density,
+        speed: cfg.rain.speed,
+        tierAuto: cfg.rain.tier_auto,
+      }),
+    },
+    snow: {
+      module: "./snow.js",
+      create: "createSnow",
+      opts: (cfg) => ({
+        density: cfg.christmas.snow.density,
+        speed: cfg.christmas.snow.speed,
+        sway: cfg.christmas.snow.sway,
+        tierAuto: cfg.christmas.snow.tier_auto,
+      }),
+    },
+  };
+
+  const stopPrecipitation = () => {
+    precipGeneration += 1;
+    if (precipHandle) {
+      precipHandle.stop();
+      precipHandle = null;
+    }
+  };
+
+  const startPrecipitation = (kind) => {
+    const spec = PRECIPITATION[kind];
+    const gen = ++precipGeneration;
+    import(spec.module)
+      .then((mod) => {
+        if (gen !== precipGeneration || precipHandle) return; // superseded
+        precipHandle = mod[spec.create](doc, spec.opts(config));
       })
       .catch((error) => {
         // Enhancement only — but never fully silent while debugging is hard.
-        console.warn("[bri] fx rain unavailable", error);
+        console.warn(`[bri] fx ${kind} unavailable`, error);
       });
   };
 
-  const stopRain = () => {
-    rainGeneration += 1;
-    if (rainHandle) {
-      rainHandle.stop();
-      rainHandle = null;
-    }
+  const syncPrecipitation = (resolved) => {
+    const kind = resolved.active.snow
+      ? "snow"
+      : resolved.active.rain
+        ? "rain"
+        : "";
+    if (kind === precipKind) return;
+    precipKind = kind;
+    stopPrecipitation();
+    if (kind) startPrecipitation(kind);
   };
 
   const sync = () => {
@@ -149,17 +200,7 @@ export function init(doc = document) {
       syncStaticLayer(doc, "fx-layer--grain", resolved.active.grain);
     } catch {} // enhancement only
     for (const btn of btns) btn.setAttribute("aria-pressed", String(atmosphereOn));
-    if (config.rain?.enabled === true && !htmlEl.hasAttribute("data-fx-rain")) {
-      stopRain();
-    } else if (
-      config.rain?.enabled === true &&
-      htmlEl.hasAttribute("data-fx-rain") &&
-      !rainHandle
-    ) {
-      startRain();
-    } else if (config.rain?.enabled !== true) {
-      stopRain();
-    }
+    syncPrecipitation(resolved);
   };
 
   const toggleAtmosphere = () => {

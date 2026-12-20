@@ -399,6 +399,19 @@ def fx_config(site: SiteConfig) -> dict | None:
         },
         "scanlines": {"enabled": site.fx.scanlines.enabled},
         "grain": {"enabled": site.fx.grain.enabled},
+        "christmas": {
+            "enabled": site.fx.christmas.enabled,
+            "snow": {
+                "enabled": site.fx.christmas.snow.enabled,
+                "density": site.fx.christmas.snow.density,
+                "speed": site.fx.christmas.snow.speed,
+                "sway": site.fx.christmas.snow.sway,
+                "tier_auto": site.fx.christmas.snow.tier_auto,
+            },
+            "santa_hat": {"enabled": site.fx.christmas.santa_hat.enabled},
+            "snow_cap": {"enabled": site.fx.christmas.snow_cap.enabled},
+            "lights": {"enabled": site.fx.christmas.lights.enabled},
+        },
     }
 
 

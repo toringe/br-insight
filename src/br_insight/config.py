@@ -162,6 +162,30 @@ class RainFx:
 
 
 @dataclass(frozen=True)
+class SnowFx:
+    """Tunable parameters for the client-side snow effect (the Christmas
+    stand-in for rain — same knobs plus ``sway``, the sideways drift)."""
+
+    enabled: bool
+    density: int
+    speed: float
+    sway: float
+    tier_auto: bool
+
+
+@dataclass(frozen=True)
+class ChristmasFx:
+    """Seasonal dressing. ``enabled`` flips precipitation from rain to snow
+    and adds the holiday details; ``False`` again is the plain rain site."""
+
+    enabled: bool
+    snow: SnowFx
+    santa_hat: FxToggle
+    snow_cap: FxToggle
+    lights: FxToggle
+
+
+@dataclass(frozen=True)
 class FxConfig:
     """Client-side atmosphere effects (consumed by the FX task)."""
 
@@ -171,6 +195,7 @@ class FxConfig:
     flicker: FlickerFx
     scanlines: FxToggle
     grain: FxToggle
+    christmas: ChristmasFx
 
 
 @dataclass(frozen=True)
@@ -211,6 +236,14 @@ _SITE_DEFAULTS: dict = {
         "flicker": {"enabled": True, "welcome": True},
         "scanlines": {"enabled": True},
         "grain": {"enabled": True},
+        # Off in code: the owner flips it in _data/site.yaml for the season.
+        "christmas": {
+            "enabled": False,
+            "snow": {"enabled": True, "density": 90, "speed": 1.0, "sway": 1.0, "tier_auto": True},
+            "santa_hat": {"enabled": True},
+            "snow_cap": {"enabled": True},
+            "lights": {"enabled": True},
+        },
     },
 }
 
@@ -242,6 +275,19 @@ def _build_fx(data: Mapping) -> FxConfig:
         ),
         scanlines=FxToggle(bool(data["scanlines"]["enabled"])),
         grain=FxToggle(bool(data["grain"]["enabled"])),
+        christmas=ChristmasFx(
+            enabled=bool(data["christmas"]["enabled"]),
+            snow=SnowFx(
+                enabled=bool(data["christmas"]["snow"]["enabled"]),
+                density=int(data["christmas"]["snow"]["density"]),
+                speed=float(data["christmas"]["snow"]["speed"]),
+                sway=float(data["christmas"]["snow"]["sway"]),
+                tier_auto=bool(data["christmas"]["snow"]["tier_auto"]),
+            ),
+            santa_hat=FxToggle(bool(data["christmas"]["santa_hat"]["enabled"])),
+            snow_cap=FxToggle(bool(data["christmas"]["snow_cap"]["enabled"])),
+            lights=FxToggle(bool(data["christmas"]["lights"]["enabled"])),
+        ),
     )
 
 

@@ -26,9 +26,11 @@
 <section class="hero">
   <div class="container">
     {#- Brand face is the Blade Runner Movie Font; its uppercase B is the
-        origami-unicorn logo glyph, so the literal string below renders
-        "BLADE <unicorn> RUNNER". Screen readers get the real name. -#}
-    <h1 class="hero__title"><span class="visually-hidden">Blade Runner Insight</span><span class="hero__title-brand" aria-hidden="true">blAdeBrunner</span><span class="hero__title-logo" aria-hidden="true">Insight</span></h1>
+        running trench-coat figure from the film's logo, so the literal
+        string below renders "BLADE <figure> RUNNER". Screen readers get
+        the real name. The figure glyph rides in .hero__figure so seasonal
+        dressing (the santa hat, fx.christmas) can be positioned against it. -#}
+    <h1 class="hero__title"><span class="visually-hidden">Blade Runner Insight</span><span class="hero__title-brand" aria-hidden="true">blAde<span class="hero__figure">B</span>runner</span><span class="hero__title-logo" aria-hidden="true">Insight</span></h1>
     <p class="hero__tagline">In-depth analytical perspectives on<br class="hero__tagline-br" /> Ridley Scott's Blade Runner</p>
     <p class="hero__anniversary">Thirty years of Blade Runner analysis — online since 1996.</p>
     <div class="hero__actions">
