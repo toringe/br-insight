@@ -181,7 +181,7 @@ class ChristmasFx:
     enabled: bool
     snow: SnowFx
     santa_hat: FxToggle
-    snow_cap: FxToggle
+    icicles: FxToggle
     lights: FxToggle
 
 
@@ -241,7 +241,7 @@ _SITE_DEFAULTS: dict = {
             "enabled": False,
             "snow": {"enabled": True, "density": 90, "speed": 1.0, "sway": 1.0, "tier_auto": True},
             "santa_hat": {"enabled": True},
-            "snow_cap": {"enabled": True},
+            "icicles": {"enabled": True},
             "lights": {"enabled": True},
         },
     },
@@ -285,7 +285,7 @@ def _build_fx(data: Mapping) -> FxConfig:
                 tier_auto=bool(data["christmas"]["snow"]["tier_auto"]),
             ),
             santa_hat=FxToggle(bool(data["christmas"]["santa_hat"]["enabled"])),
-            snow_cap=FxToggle(bool(data["christmas"]["snow_cap"]["enabled"])),
+            icicles=FxToggle(bool(data["christmas"]["icicles"]["enabled"])),
             lights=FxToggle(bool(data["christmas"]["lights"]["enabled"])),
         ),
     )

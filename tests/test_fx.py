@@ -20,12 +20,12 @@ from br_insight.render import REPO_ROOT
 # ---------------------------------------------------------------------------
 
 
-FX_TOGGLE_KNOBS = ("santa_hat", "snow_cap", "lights")
+FX_TOGGLE_KNOBS = ("santa_hat", "icicles", "lights")
 
 
 def _patched_fx(fx, *, enabled=True, rain=True, scanlines=True, grain=True,
                 flicker=True, welcome=True, christmas=None, snow=None,
-                santa_hat=None, snow_cap=None, lights=None):
+                santa_hat=None, icicles=None, lights=None):
     """A SiteConfig.fx copy with individual effect flags flipped.
 
     ``None`` (the default) keeps the shipped value, so tests that describe
@@ -39,7 +39,7 @@ def _patched_fx(fx, *, enabled=True, rain=True, scanlines=True, grain=True,
         christmas_fx = replace(
             christmas_fx, snow=replace(christmas_fx.snow, enabled=snow)
         )
-    for knob, flag in zip(FX_TOGGLE_KNOBS, (santa_hat, snow_cap, lights)):
+    for knob, flag in zip(FX_TOGGLE_KNOBS, (santa_hat, icicles, lights)):
         if flag is not None:
             christmas_fx = replace(
                 christmas_fx,
@@ -83,7 +83,7 @@ def _expected_fx_payload():
                 "tier_auto": site.fx.christmas.snow.tier_auto,
             },
             "santa_hat": {"enabled": site.fx.christmas.santa_hat.enabled},
-            "snow_cap": {"enabled": site.fx.christmas.snow_cap.enabled},
+            "icicles": {"enabled": site.fx.christmas.icicles.enabled},
             "lights": {"enabled": site.fx.christmas.lights.enabled},
         },
     }
@@ -165,7 +165,7 @@ class TestBaseInjection:
         assert "data-fx-flicker" not in opening
 
 
-CHRISTMAS_ATTRS = ("data-fx-snow", "data-fx-santa", "data-fx-snowcap",
+CHRISTMAS_ATTRS = ("data-fx-snow", "data-fx-santa", "data-fx-icicles",
                    "data-fx-lights")
 
 
@@ -200,7 +200,7 @@ class TestChristmasInjection:
         [
             ({"snow": False}, ("data-fx-snow",)),
             ({"santa_hat": False}, ("data-fx-santa",)),
-            ({"snow_cap": False}, ("data-fx-snowcap",)),
+            ({"icicles": False}, ("data-fx-icicles",)),
             ({"lights": False}, ("data-fx-lights",)),
         ],
     )
@@ -395,7 +395,7 @@ CHRISTMAS_CONFIG = (
     '"scanlines":{"enabled":true},"grain":{"enabled":true},'
     '"christmas":{"enabled":true,'
     '"snow":{"enabled":true,"density":90,"speed":1.0,"sway":1.0,"tier_auto":true},'
-    '"santa_hat":{"enabled":true},"snow_cap":{"enabled":true},'
+    '"santa_hat":{"enabled":true},"icicles":{"enabled":true},'
     '"lights":{"enabled":true}}}'
 )
 
@@ -422,7 +422,7 @@ for (const [label, config, env] of CASES) {
   // simulate the build-time attributes being present; applyFx owns them after
   for (const a of ['data-fx-rain','data-fx-scanlines','data-fx-grain',
                    'data-fx-flicker','data-fx-welcome','data-fx-snow',
-                   'data-fx-santa','data-fx-snowcap','data-fx-lights']) el.setAttribute(a, '');
+                   'data-fx-santa','data-fx-icicles','data-fx-lights']) el.setAttribute(a, '');
   applyFx(el, resolved);
   console.log(JSON.stringify({
     label,
@@ -452,7 +452,7 @@ class TestFxGatingMatrix:
 
     OFF = {"rain": False, "snow": False, "scanlines": False, "grain": False,
            "flicker": False, "welcome": False, "santa": False,
-           "snowcap": False, "lights": False}
+           "icicles": False, "lights": False}
 
     EXPECTED = {
         "all_on": {
@@ -460,7 +460,7 @@ class TestFxGatingMatrix:
             "blanketOff": False,
             "active": {"rain": True, "snow": False, "scanlines": True,
                        "grain": True, "flicker": True, "welcome": True,
-                       "santa": False, "snowcap": False, "lights": False},
+                       "santa": False, "icicles": False, "lights": False},
             "attrs": ["data-fx-flicker", "data-fx-grain", "data-fx-rain",
                       "data-fx-scanlines", "data-fx-welcome"],
         },
@@ -487,7 +487,7 @@ class TestFxGatingMatrix:
             "blanketOff": False,
             "active": {"rain": True, "snow": False, "scanlines": False,
                        "grain": False, "flicker": False, "welcome": False,
-                       "santa": False, "snowcap": False, "lights": False},
+                       "santa": False, "icicles": False, "lights": False},
             "attrs": ["data-fx-rain"],
         },
         # Christmas takes over the precipitation: snow runs, rain never
@@ -497,10 +497,10 @@ class TestFxGatingMatrix:
             "blanketOff": False,
             "active": {"rain": False, "snow": True, "scanlines": True,
                        "grain": True, "flicker": True, "welcome": True,
-                       "santa": True, "snowcap": True, "lights": True},
-            "attrs": ["data-fx-flicker", "data-fx-grain", "data-fx-lights",
-                      "data-fx-santa", "data-fx-scanlines", "data-fx-snow",
-                      "data-fx-snowcap", "data-fx-welcome"],
+                       "santa": True, "icicles": True, "lights": True},
+            "attrs": ["data-fx-flicker", "data-fx-grain", "data-fx-icicles",
+                      "data-fx-lights", "data-fx-santa", "data-fx-scanlines",
+                      "data-fx-snow", "data-fx-welcome"],
         },
         # Snow switched off on its own: no precipitation at all — the rain
         # must not come back behind the owner's back.
@@ -509,9 +509,9 @@ class TestFxGatingMatrix:
             "blanketOff": False,
             "active": {"rain": False, "snow": False, "scanlines": True,
                        "grain": True, "flicker": True, "welcome": True,
-                       "santa": True, "snowcap": True, "lights": True},
-            "attrs": ["data-fx-flicker", "data-fx-grain", "data-fx-lights",
-                      "data-fx-santa", "data-fx-scanlines", "data-fx-snowcap",
+                       "santa": True, "icicles": True, "lights": True},
+            "attrs": ["data-fx-flicker", "data-fx-grain", "data-fx-icicles",
+                      "data-fx-lights", "data-fx-santa", "data-fx-scanlines",
                       "data-fx-welcome"],
         },
         "christmas_atmosphere_off": {
