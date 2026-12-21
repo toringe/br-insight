@@ -223,12 +223,48 @@ class TestDesignDirectionRetrofit:
             r"\.fx-layer--snow\s*\{[^}]*opacity:\s*var\(--fx-snow-opacity\)",
             # Each holiday detail paints only behind its own html flag.
             r"html\[data-fx-santa\] \.hero__figure::before\s*\{",
-            r"html\[data-fx-snowcap\] \.site-header::before\s*\{",
+            r"html\[data-fx-icicles\] \.site-header::before\s*\{",
+            r"html\[data-fx-icicles\] \.site-header::after\s*\{",
             r"html\[data-fx-lights\] \.hero::before",
         ],
     )
     def test_christmas_flags_have_gated_css(self, css, pattern):
         assert re.search(pattern, css), pattern
+
+    def test_icicle_accents_are_confined_to_a_band(self, css):
+        """The long icicles (::after) must sit inside percentage insets that
+        keep them off the wordmark and the right-hand menu at every
+        breakpoint — full-width accents would hang over the text the
+        sizing exists to protect. The short base layer (::before) spans
+        the full width by design."""
+        after = re.search(
+            r"html\[data-fx-icicles\] \.site-header::after\s*\{([^}]*)\}", css
+        )
+        assert after, "accent icicle rule is missing"
+        assert re.search(r"left:\s*\d+%", after.group(1)), "no left inset"
+        assert re.search(r"right:\s*\d+%", after.group(1)), "no right inset"
+        assert not re.search(r"left:\s*0\b|right:\s*0\b", after.group(1))
+        # Narrow viewports re-inset the band inside their own media block.
+        narrow = None
+        for m in re.finditer(r"@media \(max-width:\s*767\.98px\)\s*\{", css):
+            depth, j = 0, m.end() - 1
+            while j < len(css):
+                if css[j] == "{":
+                    depth += 1
+                elif css[j] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            block = css[m.end() - 1 : j + 1]
+            hit = re.search(
+                r"html\[data-fx-icicles\] \.site-header::after\s*\{([^}]*)\}",
+                block,
+            )
+            if hit:
+                narrow = hit.group(1)
+        assert narrow and re.search(r"left:\s*\d+%", narrow), \
+            "no narrow-viewport variant of the accent band"
 
     def test_lights_twinkle_only_runs_behind_its_flag(self, css):
         """Every rule that plays the twinkle must be wholly gated by

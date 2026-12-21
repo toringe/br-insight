@@ -19,7 +19,7 @@
 const STORAGE_KEY = "bri:atmosphere";
 // Each name maps to its html flag as data-fx-<name>.
 const EFFECTS = ["rain", "snow", "scanlines", "grain", "flicker",
-                 "santa", "snowcap", "lights"];
+                 "santa", "icicles", "lights"];
 
 export function loadPref(store) {
   if (!store) return true;
@@ -52,7 +52,7 @@ export function resolve(config, env = {}) {
     flicker: false,
     welcome: false,
     santa: false,
-    snowcap: false,
+    icicles: false,
     lights: false,
   };
   if (!config || config.enabled !== true) {
@@ -69,7 +69,7 @@ export function resolve(config, env = {}) {
   active.flicker = config.flicker?.enabled === true;
   active.welcome = active.flicker && config.flicker.welcome === true;
   active.santa = xmas?.santa_hat?.enabled === true;
-  active.snowcap = xmas?.snow_cap?.enabled === true;
+  active.icicles = xmas?.icicles?.enabled === true;
   active.lights = xmas?.lights?.enabled === true;
   return { configured: true, blanketOff: false, active };
 }

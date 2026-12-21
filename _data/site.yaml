@@ -29,11 +29,12 @@ fx:
   scanlines: {enabled: true}
   grain:   {enabled: true}
   # Seasonal dressing: snow replaces the rain, plus the santa hat on the hero
-  # figure, the snow cap on the header and the lights along the hero edge.
-  # Set enabled: false after the holidays to get the rain site back.
+  # figure, icicles hanging from the header's top edge and the lights along
+  # the hero edge. Set enabled: false after the holidays to get the rain
+  # site back.
   christmas:
     enabled: true
     snow:      {enabled: true, density: 90, speed: 1.0, sway: 1.0, tier_auto: true}
     santa_hat: {enabled: true}
-    snow_cap:  {enabled: true}
+    icicles:   {enabled: true}
     lights:    {enabled: true}
