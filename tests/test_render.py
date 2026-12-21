@@ -225,6 +225,7 @@ class TestDesignDirectionRetrofit:
             r"html\[data-fx-santa\] \.hero__figure::before\s*\{",
             r"html\[data-fx-icicles\] \.site-header::before\s*\{",
             r"html\[data-fx-icicles\] \.site-header::after\s*\{",
+            r"html\[data-fx-icicles\] \.site-header__inner::before\s*\{",
             r"html\[data-fx-lights\] \.hero::before",
         ],
     )
@@ -244,8 +245,9 @@ class TestDesignDirectionRetrofit:
         assert re.search(r"left:\s*\d+%", after.group(1)), "no left inset"
         assert re.search(r"right:\s*\d+%", after.group(1)), "no right inset"
         assert not re.search(r"left:\s*0\b|right:\s*0\b", after.group(1))
-        # Narrow viewports re-inset the band inside their own media block.
-        narrow = None
+        # Narrow viewports re-inset both accent zones inside their own
+        # media block.
+        narrow = []
         for m in re.finditer(r"@media \(max-width:\s*767\.98px\)\s*\{", css):
             depth, j = 0, m.end() - 1
             while j < len(css):
@@ -257,14 +259,35 @@ class TestDesignDirectionRetrofit:
                         break
                 j += 1
             block = css[m.end() - 1 : j + 1]
-            hit = re.search(
-                r"html\[data-fx-icicles\] \.site-header::after\s*\{([^}]*)\}",
-                block,
-            )
-            if hit:
-                narrow = hit.group(1)
-        assert narrow and re.search(r"left:\s*\d+%", narrow), \
-            "no narrow-viewport variant of the accent band"
+            for sel in (r"\.site-header::after",
+                        r"\.site-header__inner::before"):
+                hit = re.search(
+                    rf"html\[data-fx-icicles\] {sel}\s*\{{([^}}]*)\}}", block
+                )
+                if hit:
+                    narrow.append(hit.group(1))
+        assert len(narrow) == 2 and all(
+            re.search(r"left:\s*\d+%", body) for body in narrow
+        ), "accent zones lack narrow-viewport re-insets"
+
+    def test_right_zone_accents_stay_shorter_than_the_band(self, css):
+        """The right-side accent layer hangs over the nav/menu text, so it
+        must be a percentage-inset zone (never full width) and never taller
+        than the empty-middle band — the longest icicles belong over dead
+        space, not over text columns."""
+        right = re.search(
+            r"html\[data-fx-icicles\] \.site-header__inner::before\s*\{([^}]*)\}", css
+        )
+        assert right, "right-zone icicle rule is missing"
+        assert re.search(r"left:\s*\d+%", right.group(1)), "no left inset"
+        assert re.search(r"right:\s*\d+%", right.group(1)), "no right inset"
+        band = re.search(
+            r"html\[data-fx-icicles\] \.site-header::after\s*\{([^}]*)\}", css
+        )
+        right_h = int(re.search(r"height:\s*(\d+)px", right.group(1)).group(1))
+        band_h = int(re.search(r"height:\s*(\d+)px", band.group(1)).group(1))
+        assert right_h < band_h, \
+            "right zone must not out-length the empty-middle band"
 
     def test_lights_twinkle_only_runs_behind_its_flag(self, css):
         """Every rule that plays the twinkle must be wholly gated by
